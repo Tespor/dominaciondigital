@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureSecondFactor
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        // Sin sesión iniciada, o ya verificado: pasa.
+        if (! Auth::check() || $request->session()->get('second_factor_ok')) {
+            return $next($request);
+        }
+
+        // Pantallas del propio segundo factor, cerrar sesión y los scripts de Livewire.
+        if ($request->routeIs('second-factor.*', 'logout')
+            || $request->is('livewire/*.js', 'livewire/*.js.map')) {
+            return $next($request);
+        }
+
+        if ($request->expectsJson()) {
+            abort(403, 'Falta verificar el segundo factor.');
+        }
+
+        return redirect()->route('second-factor.choose');
+    }
+}

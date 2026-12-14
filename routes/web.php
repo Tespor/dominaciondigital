@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SecondFactorController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -14,4 +15,11 @@ Route::middleware([
     Route::get('/dashboard', function () {
         return view('dashboard');
     })->name('dashboard');
+});
+
+Route::middleware('auth')->prefix('second-factor')->name('second-factor.')->group(function () {
+    Route::get('/', [SecondFactorController::class, 'choose'])->name('choose');
+    Route::post('/send', [SecondFactorController::class, 'send'])->middleware('throttle:6,1')->name('send');
+    Route::get('/verify', [SecondFactorController::class, 'verifyForm'])->name('verify');
+    Route::post('/verify', [SecondFactorController::class, 'verify'])->middleware('throttle:10,1')->name('check');
 });
