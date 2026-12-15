@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SecondFactorController;
+use App\Http\Controllers\PhoneController;
 
 Route::get('/', function () {
     return view('welcome');
