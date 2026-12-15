@@ -1,6 +1,5 @@
-<x-section-border />
 
-<div class="mt-10 sm:mt-0">
+<div>
     <x-action-section>
         <x-slot name="title">Teléfono para SMS</x-slot>
 
