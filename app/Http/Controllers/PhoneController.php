@@ -11,45 +11,39 @@ class PhoneController extends Controller
     {
     }
 
-    public function show(Request $request)
-    {
-        $user = $request->user();
-
-        return view('profile.phone', [
-            'phone' => $user->phone,
-            'verified' => (bool) $user->phone_verified_at,
-            'pending' => $request->session()->get('phone_pending'),
-        ]);
-    }
-
     public function send(Request $request)
     {
-        $data = $request->validate(
-            ['phone' => ['required', 'regex:/^\+[1-9]\d{7,14}$/']],
-            ['phone.regex' => 'Usa el formato internacional, por ejemplo +528711234567.']
-        );
+        $data = $request->validateWithBag('phone', [
+            'phone' => ['required', 'regex:/^\+[1-9]\d{7,14}$/'],
+            'password' => ['required', 'current_password'],
+        ], [
+            'phone.regex' => 'Usa el formato internacional, por ejemplo +528711234567.',
+            'password.current_password' => 'La contraseña no es correcta.',
+        ]);
 
         try {
             $this->sf->sendPhoneCode($data['phone']);
         } catch (\Throwable $e) {
             report($e);
 
-            return back()->withErrors(['phone' => 'No se pudo enviar el SMS. Revisa el número.'])->withInput();
+            return redirect()->route('profile.show')
+                ->withErrors(['phone' => 'No se pudo enviar el SMS. Revisa el número.'], 'phone')
+                ->withInput(['phone' => $data['phone']]);
         }
 
         $request->session()->put('phone_pending', $data['phone']);
 
-        return redirect()->route('phone.show')->with('status', 'Te enviamos un código por SMS.');
+        return redirect()->route('profile.show')->with('phone_status', 'Te enviamos un código por SMS.');
     }
 
     public function verify(Request $request)
     {
-        $request->validate(['code' => ['required', 'string', 'max:12']]);
+        $request->validateWithBag('phone', ['code' => ['required', 'string', 'max:12']]);
 
         $phone = $request->session()->get('phone_pending');
 
         if (! $phone) {
-            return redirect()->route('phone.show');
+            return redirect()->route('profile.show');
         }
 
         if ($this->sf->checkPhoneCode($phone, $request->input('code'))) {
@@ -60,9 +54,11 @@ class PhoneController extends Controller
 
             $request->session()->forget('phone_pending');
 
-            return redirect()->route('phone.show')->with('status', 'Teléfono verificado. Ya puedes usar el SMS al iniciar sesión.');
+            return redirect()->route('profile.show')
+                ->with('phone_status', 'Teléfono verificado. Ya puedes usar el SMS al iniciar sesión.');
         }
 
-        return back()->withErrors(['code' => 'Código incorrecto o vencido.']);
+        return redirect()->route('profile.show')
+            ->withErrors(['code' => 'Código incorrecto o vencido.'], 'phone');
     }
 }

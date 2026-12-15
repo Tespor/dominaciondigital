@@ -29,6 +29,8 @@
                 <x-section-border />
             @endif
 
+            @include('profile.phone-section')
+
             <div class="mt-10 sm:mt-0">
                 @livewire('profile.logout-other-browser-sessions-form')
             </div>
