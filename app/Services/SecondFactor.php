@@ -121,6 +121,36 @@ class SecondFactor
         return $ok;
     }
 
+        /** Envía un SMS de confirmación a un teléfono aún no guardado. */
+    public function sendPhoneCode(string $phone): void
+    {
+        $this->twilio()->verify->v2
+            ->services(config('services.twilio.verify_sid'))
+            ->verifications
+            ->create($phone, 'sms');
+    }
+
+    /** Comprueba el código recibido en ese teléfono. */
+    public function checkPhoneCode(string $phone, string $code): bool
+    {
+        $code = preg_replace('/\D/', '', $code);
+
+        if (strlen($code) !== 6) {
+            return false;
+        }
+
+        try {
+            $res = $this->twilio()->verify->v2
+                ->services(config('services.twilio.verify_sid'))
+                ->verificationChecks
+                ->create(['to' => $phone, 'code' => $code]);
+
+            return $res->status === 'approved';
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     private function twilio(): Client
     {
         return new Client(config('services.twilio.sid'), config('services.twilio.token'));
