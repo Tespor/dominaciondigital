@@ -11,8 +11,16 @@ class EnsureSecondFactor
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Zona VPN (panel gerencial): sin segundo factor.
+        // Zona VPN (panel gerencial): sin segundo factor, solo correos de gerentes.
         if (config('app.zone') === 'vpn') {
+            if (Auth::check()
+                && ! in_array(strtolower(Auth::user()->email), config('app.managers'), true)
+                && ! $request->routeIs('logout')) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                abort(403, 'Acceso solo para gerentes.');
+            }
             return $next($request);
         }
         
