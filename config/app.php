@@ -17,6 +17,8 @@ return [
     
     'zone' => env('APP_ZONE', 'mx'),
 
+    'managers' => array_filter(array_map('trim', explode(',', strtolower(env('MANAGER_EMAILS', ''))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
