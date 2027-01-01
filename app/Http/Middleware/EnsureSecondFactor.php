@@ -11,6 +11,11 @@ class EnsureSecondFactor
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Zona VPN (panel gerencial): sin segundo factor.
+        if (config('app.zone') === 'vpn') {
+            return $next($request);
+        }
+        
         // Sin sesión iniciada, o ya verificado: pasa.
         if (! Auth::check() || $request->session()->get('second_factor_ok')) {
             return $next($request);
